@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Slow payment provider",
+  "about": "A third-party API slows down, and its callers fill up while they wait for it.",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Shoppers",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 300,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.3,
+          "timeout_ms": 5000,
+          "retries": 0,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "shop",
+        "name": "Shop",
+        "kind": "service",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "instances": 3,
+          "concurrency": 40,
+          "service_ms": 10,
+          "cv": 0.5,
+          "queue_limit": 300,
+          "timeout_ms": 3000,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 560,
+        "y": 40,
+        "config": {
+          "replicas": 1,
+          "connections": 16,
+          "read_ms": 4,
+          "write_ms": 10,
+          "cv": 0.8,
+          "queue_limit": 200
+        }
+      },
+      {
+        "id": "pay",
+        "name": "Payment API",
+        "kind": "external",
+        "x": 560,
+        "y": 320,
+        "config": {
+          "latency_ms": 150,
+          "cv": 0.6,
+          "error_rate": 0.005,
+          "max_concurrent": 0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-shop",
+        "from": "users",
+        "to": "shop",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "shop-db",
+        "from": "shop",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "shop-pay",
+        "from": "shop",
+        "to": "pay",
+        "latency_ms": 10,
+        "probability": 0.4
+      }
+    ],
+    "faults": [
+      {
+        "node": "pay",
+        "effect": "slow",
+        "factor": 12,
+        "start_s": 25,
+        "end_s": 45
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  }
+}

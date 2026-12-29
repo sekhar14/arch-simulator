@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "Ticket site",
+  "about": "Tickets go on sale and ten times the usual crowd arrives. Will it hold?",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Fans",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 200,
+            "shape": {
+              "type": "spike",
+              "multiplier": 10,
+              "start_s": 20,
+              "end_s": 30
+            }
+          },
+          "write_ratio": 0.8,
+          "timeout_ms": 2000,
+          "retries": 0,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "lb",
+        "name": "Load balancer",
+        "kind": "load_balancer",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "policy": "least_outstanding",
+          "health_checks": true
+        }
+      },
+      {
+        "id": "app",
+        "name": "App",
+        "kind": "service",
+        "x": 560,
+        "y": 180,
+        "config": {
+          "instances": 4,
+          "concurrency": 32,
+          "service_ms": 8,
+          "cv": 0.5,
+          "queue_limit": 200,
+          "timeout_ms": 1000,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 840,
+        "y": 180,
+        "config": {
+          "replicas": 0,
+          "connections": 10,
+          "read_ms": 4,
+          "write_ms": 12,
+          "cv": 0.8,
+          "queue_limit": 200
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-lb",
+        "from": "users",
+        "to": "lb",
+        "latency_ms": 20,
+        "probability": 1
+      },
+      {
+        "id": "lb-app",
+        "from": "lb",
+        "to": "app",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "app-db",
+        "from": "app",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": []
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "name": "Lost primary",
+  "about": "The database's primary machine dies at 30 seconds. How long until orders work again, and which ones are gone for good?",
+  "design": {
+    "nodes": [
+      {
+        "id": "shoppers",
+        "name": "Shoppers",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 300,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.2,
+          "timeout_ms": 2000,
+          "retries": 2,
+          "backoff_ms": 300
+        }
+      },
+      {
+        "id": "lb",
+        "name": "Load balancer",
+        "kind": "load_balancer",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "policy": "round_robin",
+          "health_checks": true,
+          "check_every_s": 10,
+          "fail_after": 3,
+          "pass_after": 1
+        }
+      },
+      {
+        "id": "shop",
+        "name": "Shop",
+        "kind": "service",
+        "x": 560,
+        "y": 180,
+        "config": {
+          "instances": 4,
+          "concurrency": 30,
+          "service_ms": 10,
+          "cv": 0.5,
+          "queue_limit": 200,
+          "timeout_ms": 1000,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "orders",
+        "name": "Orders database",
+        "kind": "database",
+        "x": 840,
+        "y": 180,
+        "config": {
+          "replicas": 2,
+          "connections": 20,
+          "read_ms": 6,
+          "write_ms": 12,
+          "cv": 0.8,
+          "queue_limit": 200,
+          "failover": true,
+          "failover_s": 30,
+          "lag_ms": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "shoppers-lb",
+        "from": "shoppers",
+        "to": "lb",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "lb-shop",
+        "from": "lb",
+        "to": "shop",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "shop-orders",
+        "from": "shop",
+        "to": "orders",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "orders",
+        "effect": "primary",
+        "start_s": 30,
+        "end_s": 120
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 120,
+    "warmup_s": 5
+  },
+  "runs": 5
+}

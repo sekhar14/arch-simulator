@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "name": "Product page",
+  "about": "The page asks three parts at once. Recommendations become very slow, but shoppers should hardly notice.",
+  "design": {
+    "nodes": [
+      {
+        "id": "shoppers",
+        "name": "Shoppers",
+        "kind": "client",
+        "x": 0,
+        "y": 200,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 400,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0,
+          "timeout_ms": 2000,
+          "retries": 0,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "page",
+        "name": "Page service",
+        "kind": "service",
+        "x": 290,
+        "y": 200,
+        "config": {
+          "instances": 4,
+          "concurrency": 40,
+          "service_ms": 5,
+          "cv": 0.5,
+          "queue_limit": 200,
+          "parallel": true,
+          "timeout_ms": 400,
+          "retries": 0,
+          "backoff_ms": 50,
+          "breaker": 0.5,
+          "breaker_s": 5
+        }
+      },
+      {
+        "id": "prices",
+        "name": "Prices",
+        "kind": "service",
+        "x": 590,
+        "y": 30,
+        "config": {
+          "instances": 2,
+          "concurrency": 20,
+          "service_ms": 15,
+          "cv": 0.5,
+          "queue_limit": 200,
+          "timeout_ms": 1000,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "stock",
+        "name": "Stock database",
+        "kind": "database",
+        "x": 590,
+        "y": 200,
+        "config": {
+          "replicas": 1,
+          "connections": 20,
+          "read_ms": 8,
+          "write_ms": 10,
+          "cv": 0.8,
+          "queue_limit": 200
+        }
+      },
+      {
+        "id": "recs",
+        "name": "Recommendations",
+        "kind": "external",
+        "x": 590,
+        "y": 370,
+        "config": {
+          "latency_ms": 60,
+          "cv": 0.8,
+          "error_rate": 0.01,
+          "max_concurrent": 0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "shoppers-page",
+        "from": "shoppers",
+        "to": "page",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "page-prices",
+        "from": "page",
+        "to": "prices",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "page-stock",
+        "from": "page",
+        "to": "stock",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "page-recs",
+        "from": "page",
+        "to": "recs",
+        "latency_ms": 2,
+        "probability": 1,
+        "optional": true
+      }
+    ],
+    "faults": [
+      {
+        "node": "recs",
+        "effect": "slow",
+        "factor": 50,
+        "start_s": 20,
+        "end_s": 40
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  },
+  "runs": 5
+}

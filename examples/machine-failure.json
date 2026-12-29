@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "Machine failure",
+  "about": "One of three machines in a Kubernetes cluster dies. How long until its pods run somewhere else, and is there room for them?",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Users",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 400,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.1,
+          "timeout_ms": 1500,
+          "retries": 1,
+          "backoff_ms": 200
+        }
+      },
+      {
+        "id": "lb",
+        "name": "Load balancer",
+        "kind": "load_balancer",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "policy": "round_robin",
+          "check_every_s": 10
+        }
+      },
+      {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "x": 640,
+        "y": 180,
+        "config": {
+          "instances": 9,
+          "concurrency": 8,
+          "service_ms": 20,
+          "cpu": 1,
+          "start_s": 15,
+          "queue_limit": 100,
+          "timeout_ms": 800
+        },
+        "look": "deployment",
+        "group": "cluster"
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 1010,
+        "y": 180,
+        "config": {
+          "replicas": 1,
+          "connections": 40,
+          "read_ms": 5,
+          "write_ms": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-lb",
+        "from": "users",
+        "to": "lb",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "lb-api",
+        "from": "lb",
+        "to": "api",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "api-db",
+        "from": "api",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "cluster",
+        "effect": "machines",
+        "count": 1,
+        "start_s": 40,
+        "end_s": 400
+      }
+    ],
+    "groups": [
+      {
+        "id": "cluster",
+        "name": "Kubernetes",
+        "kind": "cluster",
+        "x": 560,
+        "y": 90,
+        "w": 350,
+        "h": 290,
+        "config": {
+          "machines": 3,
+          "max_machines": 0,
+          "cpu": 4,
+          "machine_start_s": 90,
+          "notice_s": 50,
+          "replace_s": 120
+        }
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 400,
+    "warmup_s": 5
+  },
+  "runs": 3
+}

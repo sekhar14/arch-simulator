@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "name": "Online shop",
+  "about": "A complete shop: CDN, gateway, Kubernetes, databases, events and a payment provider. A flash sale starts, and then a machine dies.",
+  "design": {
+    "nodes": [
+      {
+        "id": "shoppers",
+        "name": "Shoppers",
+        "kind": "client",
+        "x": 0,
+        "y": 330,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 1000,
+            "shape": {
+              "type": "spike",
+              "multiplier": 2.5,
+              "start_s": 60,
+              "end_s": 120
+            }
+          },
+          "write_ratio": 0.1,
+          "timeout_ms": 4000,
+          "retries": 1,
+          "backoff_ms": 300
+        }
+      },
+      {
+        "id": "cdn",
+        "name": "CDN",
+        "kind": "cache",
+        "x": 270,
+        "y": 330,
+        "config": {
+          "hit_ratio": 0.7,
+          "latency_ms": 8,
+          "cv": 0.5,
+          "concurrency": 100000,
+          "queue_limit": 100000,
+          "items": 50000
+        },
+        "look": "cdn"
+      },
+      {
+        "id": "gateway",
+        "name": "API gateway",
+        "kind": "load_balancer",
+        "x": 560,
+        "y": 330,
+        "config": {
+          "policy": "weighted",
+          "health_checks": true,
+          "check_every_s": 10,
+          "rate_limit": 10000,
+          "burst": 5000
+        },
+        "look": "gateway",
+        "group": "region"
+      },
+      {
+        "id": "catalog",
+        "name": "Catalog",
+        "kind": "service",
+        "x": 900,
+        "y": 110,
+        "config": {
+          "instances": 4,
+          "max_instances": 16,
+          "concurrency": 16,
+          "service_ms": 12,
+          "cpu": 0.5,
+          "start_s": 15,
+          "parallel": true,
+          "timeout_ms": 800,
+          "queue_limit": 200
+        },
+        "look": "deployment",
+        "group": "cluster"
+      },
+      {
+        "id": "cart",
+        "name": "Cart",
+        "kind": "service",
+        "x": 900,
+        "y": 300,
+        "config": {
+          "instances": 2,
+          "max_instances": 8,
+          "concurrency": 16,
+          "service_ms": 6,
+          "cpu": 0.5,
+          "start_s": 15,
+          "timeout_ms": 500,
+          "queue_limit": 200
+        },
+        "look": "deployment",
+        "group": "cluster"
+      },
+      {
+        "id": "checkout",
+        "name": "Checkout",
+        "kind": "service",
+        "x": 900,
+        "y": 490,
+        "config": {
+          "instances": 3,
+          "max_instances": 12,
+          "concurrency": 24,
+          "service_ms": 15,
+          "cpu": 0.5,
+          "start_s": 15,
+          "timeout_ms": 3000,
+          "queue_limit": 200,
+          "breaker": 0.5,
+          "breaker_s": 10
+        },
+        "look": "deployment",
+        "group": "cluster"
+      },
+      {
+        "id": "cache",
+        "name": "Product cache",
+        "kind": "cache",
+        "x": 1270,
+        "y": 30,
+        "config": {
+          "hit_ratio": 0.9,
+          "latency_ms": 1,
+          "items": 100000,
+          "bypass": true
+        },
+        "group": "region"
+      },
+      {
+        "id": "products",
+        "name": "Products",
+        "kind": "database",
+        "x": 1550,
+        "y": 30,
+        "config": {
+          "replicas": 2,
+          "connections": 30,
+          "read_ms": 6,
+          "write_ms": 10
+        },
+        "group": "region"
+      },
+      {
+        "id": "recs",
+        "name": "Recommendations",
+        "kind": "external",
+        "x": 1830,
+        "y": 190,
+        "config": {
+          "latency_ms": 250,
+          "cv": 0.8,
+          "error_rate": 0.02,
+          "max_concurrent": 0
+        }
+      },
+      {
+        "id": "carts",
+        "name": "Carts",
+        "kind": "store",
+        "x": 1270,
+        "y": 340,
+        "config": {
+          "partitions": 4,
+          "read_ms": 4,
+          "write_ms": 6,
+          "read_limit": 3000,
+          "write_limit": 1000
+        },
+        "look": "nosql",
+        "group": "region"
+      },
+      {
+        "id": "orders",
+        "name": "Orders",
+        "kind": "database",
+        "x": 1270,
+        "y": 500,
+        "config": {
+          "replicas": 1,
+          "connections": 30,
+          "read_ms": 6,
+          "write_ms": 12,
+          "failover": true,
+          "failover_s": 30,
+          "lag_ms": 0
+        },
+        "group": "region"
+      },
+      {
+        "id": "pay",
+        "name": "Payment provider",
+        "kind": "external",
+        "x": 1830,
+        "y": 560,
+        "config": {
+          "latency_ms": 600,
+          "cv": 0.5,
+          "error_rate": 0.005
+        },
+        "look": "payment"
+      },
+      {
+        "id": "events",
+        "name": "Order events",
+        "kind": "queue",
+        "x": 1270,
+        "y": 820,
+        "config": {
+          "workers": 1000,
+          "work_ms": 1,
+          "max_depth": 1000000
+        },
+        "look": "topic",
+        "group": "region"
+      },
+      {
+        "id": "mail",
+        "name": "Mail queue",
+        "kind": "queue",
+        "x": 1550,
+        "y": 740,
+        "config": {
+          "workers": 20,
+          "work_ms": 5,
+          "max_depth": 100000
+        },
+        "group": "region"
+      },
+      {
+        "id": "mailer",
+        "name": "Mail service",
+        "kind": "external",
+        "x": 1830,
+        "y": 740,
+        "config": {
+          "latency_ms": 300,
+          "cv": 0.6,
+          "error_rate": 0.02
+        }
+      },
+      {
+        "id": "log",
+        "name": "Order stream",
+        "kind": "stream",
+        "x": 1550,
+        "y": 900,
+        "config": {
+          "partitions": 6,
+          "consumers": 3,
+          "work_ms": 8
+        },
+        "group": "region"
+      },
+      {
+        "id": "lake",
+        "name": "Archive",
+        "kind": "store",
+        "x": 1830,
+        "y": 900,
+        "config": {
+          "partitions": 1,
+          "read_ms": 40,
+          "write_ms": 80,
+          "read_limit": 5500,
+          "write_limit": 3500
+        },
+        "look": "objects"
+      },
+      {
+        "id": "job",
+        "name": "Hourly report",
+        "kind": "client",
+        "x": 200,
+        "y": 760,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 1,
+            "shape": {
+              "type": "pulse",
+              "multiplier": 60,
+              "every_s": 60,
+              "for_s": 4
+            }
+          },
+          "write_ratio": 0,
+          "timeout_ms": 10000,
+          "retries": 0,
+          "backoff_ms": 100
+        },
+        "look": "job"
+      }
+    ],
+    "edges": [
+      {
+        "id": "shoppers-cdn",
+        "from": "shoppers",
+        "to": "cdn",
+        "latency_ms": 10,
+        "probability": 1
+      },
+      {
+        "id": "cdn-gateway",
+        "from": "cdn",
+        "to": "gateway",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "gateway-catalog",
+        "from": "gateway",
+        "to": "catalog",
+        "latency_ms": 1,
+        "probability": 0.6
+      },
+      {
+        "id": "gateway-cart",
+        "from": "gateway",
+        "to": "cart",
+        "latency_ms": 1,
+        "probability": 0.3
+      },
+      {
+        "id": "gateway-checkout",
+        "from": "gateway",
+        "to": "checkout",
+        "latency_ms": 1,
+        "probability": 0.1
+      },
+      {
+        "id": "catalog-cache",
+        "from": "catalog",
+        "to": "cache",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "catalog-recs",
+        "from": "catalog",
+        "to": "recs",
+        "latency_ms": 10,
+        "probability": 0.3,
+        "optional": true,
+        "limit": 100
+      },
+      {
+        "id": "cache-products",
+        "from": "cache",
+        "to": "products",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "cart-carts",
+        "from": "cart",
+        "to": "carts",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "checkout-orders",
+        "from": "checkout",
+        "to": "orders",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "checkout-pay",
+        "from": "checkout",
+        "to": "pay",
+        "latency_ms": 20,
+        "probability": 1,
+        "limit": 200
+      },
+      {
+        "id": "checkout-events",
+        "from": "checkout",
+        "to": "events",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "events-mail",
+        "from": "events",
+        "to": "mail",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "events-log",
+        "from": "events",
+        "to": "log",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "mail-mailer",
+        "from": "mail",
+        "to": "mailer",
+        "latency_ms": 10,
+        "probability": 1
+      },
+      {
+        "id": "log-lake",
+        "from": "log",
+        "to": "lake",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "job-orders",
+        "from": "job",
+        "to": "orders",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "cluster",
+        "effect": "machines",
+        "count": 1,
+        "start_s": 150,
+        "end_s": 300
+      }
+    ],
+    "groups": [
+      {
+        "id": "region",
+        "name": "Region",
+        "kind": "region",
+        "x": 520,
+        "y": -60,
+        "w": 1270,
+        "h": 1130,
+        "config": {}
+      },
+      {
+        "id": "cluster",
+        "name": "Kubernetes",
+        "kind": "cluster",
+        "x": 850,
+        "y": 40,
+        "w": 330,
+        "h": 600,
+        "config": {
+          "machines": 3,
+          "max_machines": 8,
+          "cpu": 4,
+          "machine_start_s": 60,
+          "notice_s": 50,
+          "replace_s": 60
+        },
+        "group": "region"
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 300,
+    "warmup_s": 10
+  },
+  "runs": 3
+}

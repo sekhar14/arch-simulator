@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Cache outage",
+  "about": "The cache absorbs most reads. Halfway through it crashes, and there is nothing to fall back on.",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Readers",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 1500,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.05,
+          "timeout_ms": 1000,
+          "retries": 1,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "web",
+        "name": "Web",
+        "kind": "service",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "instances": 4,
+          "concurrency": 32,
+          "service_ms": 4,
+          "cv": 0.5,
+          "queue_limit": 200,
+          "timeout_ms": 500,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "cache",
+        "name": "Cache",
+        "kind": "cache",
+        "x": 560,
+        "y": 180,
+        "config": {
+          "hit_ratio": 0.9,
+          "latency_ms": 1,
+          "cv": 0.5,
+          "concurrency": 256,
+          "queue_limit": 1000
+        }
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 840,
+        "y": 180,
+        "config": {
+          "replicas": 1,
+          "connections": 12,
+          "read_ms": 6,
+          "write_ms": 12,
+          "cv": 0.8,
+          "queue_limit": 200
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-web",
+        "from": "users",
+        "to": "web",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "web-cache",
+        "from": "web",
+        "to": "cache",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "cache-db",
+        "from": "cache",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "cache",
+        "effect": "crash",
+        "start_s": 30,
+        "end_s": 40
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  }
+}

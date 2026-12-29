@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "name": "Cold cache",
+  "about": "The cache restarts in three seconds. But it comes back empty, and everything it used to answer lands on the database.",
+  "design": {
+    "nodes": [
+      {
+        "id": "readers",
+        "name": "Readers",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 1500,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.02,
+          "timeout_ms": 1000,
+          "retries": 1,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "web",
+        "name": "Web",
+        "kind": "service",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "instances": 6,
+          "concurrency": 50,
+          "service_ms": 3,
+          "cv": 0.5,
+          "queue_limit": 300,
+          "timeout_ms": 800,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "cache",
+        "name": "Cache",
+        "kind": "cache",
+        "x": 560,
+        "y": 180,
+        "config": {
+          "hit_ratio": 0.95,
+          "latency_ms": 1,
+          "cv": 0.5,
+          "concurrency": 256,
+          "queue_limit": 1000,
+          "bypass": false,
+          "items": 100000,
+          "skew": 0.8
+        }
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 840,
+        "y": 180,
+        "config": {
+          "replicas": 1,
+          "connections": 10,
+          "read_ms": 16,
+          "write_ms": 16,
+          "cv": 0.8,
+          "queue_limit": 200
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "readers-web",
+        "from": "readers",
+        "to": "web",
+        "latency_ms": 10,
+        "probability": 1
+      },
+      {
+        "id": "web-cache",
+        "from": "web",
+        "to": "cache",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "cache-db",
+        "from": "cache",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "cache",
+        "effect": "crash",
+        "start_s": 30,
+        "end_s": 33
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 240,
+    "warmup_s": 10
+  },
+  "runs": 3
+}

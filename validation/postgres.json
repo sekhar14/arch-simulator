@@ -1,0 +1,306 @@
+{
+ "measured": {
+  "app": {
+   "p50": 1.2518969999746332,
+   "p99": 1.7664099999592509,
+   "most": 1.8773500000861532,
+   "cpu_ms": 0.08182857142857107
+  },
+  "read": {
+   "p50": 5.131339000058688,
+   "p99": 8.361167999964891,
+   "most": 8.76889400001346,
+   "cpu_ms": 5.0321542857142845,
+   "mean": 5.22053253015781,
+   "cv": 0.227,
+   "cpu": 0.9639158949100868
+  },
+  "write": {
+   "p50": 2.1286209999971106,
+   "p99": 3.3466510000152994,
+   "most": 6.510400000024674,
+   "cpu_ms": 0.19849285714285672,
+   "mean": 2.159998889780383,
+   "cv": 0.209,
+   "cpu": 0.0918948885029466
+  },
+  "cores": 2
+ },
+ "cases": {
+  "steady": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 215,
+    "spike": null,
+    "slow": null,
+    "crash": null,
+    "writes": 0,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 1,
+     "p50": 7.162332534790039,
+     "p99": 62.01887130737305,
+     "over": 0
+    },
+    {
+     "ok": 1,
+     "p50": 7.132768630981445,
+     "p99": 26.67832374572754,
+     "over": 0
+    }
+   ]
+  },
+  "near the limit": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 365,
+    "spike": null,
+    "slow": null,
+    "crash": null,
+    "writes": 0,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 1,
+     "p50": 19.707441329956055,
+     "p99": 128.6790370941162,
+     "over": 0
+    },
+    {
+     "ok": 1,
+     "p50": 16.995906829833984,
+     "p99": 120.8200454711914,
+     "over": 0
+    }
+   ]
+  },
+  "over the limit": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 560,
+    "spike": null,
+    "slow": null,
+    "crash": null,
+    "writes": 0,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 0.7086295329793935,
+     "p50": 323.6808776855469,
+     "p99": 534.3480110168457,
+     "over": 24
+    },
+    {
+     "ok": 0.7038923244816296,
+     "p50": 331.4545154571533,
+     "p99": 548.9645004272461,
+     "over": 24
+    }
+   ]
+  },
+  "spike": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 170,
+    "spike": [
+     4,
+     6,
+     12
+    ],
+    "slow": null,
+    "crash": null,
+    "writes": 0,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 0.7275626423690205,
+     "p50": 101.77254676818848,
+     "p99": 558.3128929138184,
+     "over": 13
+    },
+    {
+     "ok": 0.760621921182266,
+     "p50": 157.5336456298828,
+     "p99": 530.9739112854004,
+     "over": 13
+    }
+   ]
+  },
+  "reads and writes": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 400,
+    "spike": null,
+    "slow": null,
+    "crash": null,
+    "writes": 0.4,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 1,
+     "p50": 5.933284759521484,
+     "p99": 32.396554946899414,
+     "over": 0
+    },
+    {
+     "ok": 1,
+     "p50": 6.313323974609375,
+     "p99": 58.27140808105469,
+     "over": 0
+    }
+   ]
+  },
+  "retry storm": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 300,
+    "spike": [
+     3,
+     6,
+     9
+    ],
+    "slow": null,
+    "crash": null,
+    "writes": 0,
+    "hot": false,
+    "timeout": 0.3,
+    "retries": 3,
+    "backoff": 0.1,
+    "app_slots": 20,
+    "app_queue": 400,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 0.1019468560905025,
+     "p50": 15.141487121582031,
+     "p99": 292.9086685180664,
+     "over": 24
+    },
+    {
+     "ok": 0.11519805982215037,
+     "p50": 17.296314239501953,
+     "p99": 292.25683212280273,
+     "over": 24
+    }
+   ]
+  },
+  "database killed": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 200,
+    "spike": null,
+    "slow": null,
+    "crash": [
+     6.204089403152466,
+     10.9828599691391
+    ],
+    "writes": 0,
+    "hot": false,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.5,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 0.785501489572989,
+     "p50": 7.19904899597168,
+     "p99": 479.77328300476074,
+     "over": 11
+    },
+    {
+     "ok": 0.7893695920889988,
+     "p50": 7.271528244018555,
+     "p99": 417.5372123718262,
+     "over": 11
+    }
+   ]
+  },
+  "one busy row": {
+   "settings": {
+    "kind": "postgres",
+    "seconds": 24,
+    "warmup": 4,
+    "rate": 450,
+    "spike": null,
+    "slow": null,
+    "crash": null,
+    "writes": 0.8,
+    "hot": true,
+    "timeout": 1,
+    "retries": 1,
+    "backoff": 0.2,
+    "app_slots": 20,
+    "app_queue": 100,
+    "db_timeout": 2
+   },
+   "results": [
+    {
+     "ok": 1,
+     "p50": 6.026506423950195,
+     "p99": 41.07379913330078,
+     "over": 0
+    },
+    {
+     "ok": 1,
+     "p50": 6.96563720703125,
+     "p99": 225.94690322875977,
+     "over": 0
+    }
+   ]
+  }
+ }
+}

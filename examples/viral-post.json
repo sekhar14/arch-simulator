@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Viral post",
+  "about": "Half of everyone wants the same post. It lives in one partition of the store, and that partition has a limit.",
+  "design": {
+    "nodes": [
+      {
+        "id": "readers",
+        "name": "Readers",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 3000,
+            "shape": {
+              "type": "spike",
+              "multiplier": 3,
+              "start_s": 20,
+              "end_s": 40
+            }
+          },
+          "write_ratio": 0.02,
+          "timeout_ms": 1000,
+          "retries": 1,
+          "backoff_ms": 100
+        }
+      },
+      {
+        "id": "feed",
+        "name": "Feed",
+        "kind": "function",
+        "x": 300,
+        "y": 180,
+        "config": {
+          "max_copies": 2000,
+          "service_ms": 12,
+          "cold_ms": 300,
+          "timeout_ms": 800
+        }
+      },
+      {
+        "id": "posts",
+        "name": "Posts",
+        "kind": "store",
+        "x": 600,
+        "y": 180,
+        "config": {
+          "partitions": 8,
+          "read_ms": 4,
+          "write_ms": 7,
+          "read_limit": 3000,
+          "write_limit": 1000,
+          "hot": 0.5
+        },
+        "look": "nosql"
+      }
+    ],
+    "edges": [
+      {
+        "id": "readers-feed",
+        "from": "readers",
+        "to": "feed",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "feed-posts",
+        "from": "feed",
+        "to": "posts",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [],
+    "groups": []
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  },
+  "runs": 3
+}

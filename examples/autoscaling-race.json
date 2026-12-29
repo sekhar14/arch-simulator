@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "name": "Autoscaling race",
+  "about": "A push notification brings eight times the crowd within seconds. Can autoscaling start new instances in time?",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "App users",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 150,
+            "shape": {
+              "type": "spike",
+              "multiplier": 8,
+              "start_s": 60,
+              "end_s": 240
+            }
+          },
+          "write_ratio": 0.1,
+          "timeout_ms": 3000,
+          "retries": 1,
+          "backoff_ms": 200
+        }
+      },
+      {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "x": 300,
+        "y": 180,
+        "config": {
+          "instances": 4,
+          "concurrency": 10,
+          "service_ms": 80,
+          "cv": 0.6,
+          "queue_limit": 300,
+          "max_instances": 40,
+          "scale_target": 0.6,
+          "start_s": 40,
+          "shrink_s": 60,
+          "timeout_ms": 1000,
+          "retries": 0,
+          "backoff_ms": 50
+        }
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 600,
+        "y": 180,
+        "config": {
+          "replicas": 1,
+          "connections": 40,
+          "read_ms": 5,
+          "write_ms": 10,
+          "cv": 0.8,
+          "queue_limit": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-api",
+        "from": "users",
+        "to": "api",
+        "latency_ms": 20,
+        "probability": 1
+      },
+      {
+        "id": "api-db",
+        "from": "api",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": []
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 360,
+    "warmup_s": 10
+  },
+  "runs": 3
+}

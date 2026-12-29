@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "name": "Retry storm",
+  "about": "A three-second burst ends, but the retries it caused keep the system down.",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Users",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 800,
+            "shape": {
+              "type": "spike",
+              "multiplier": 3,
+              "start_s": 10,
+              "end_s": 13
+            }
+          },
+          "write_ratio": 0,
+          "timeout_ms": 200,
+          "retries": 4,
+          "backoff_ms": 10
+        }
+      },
+      {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "x": 320,
+        "y": 180,
+        "config": {
+          "instances": 1,
+          "concurrency": 10,
+          "service_ms": 10,
+          "cv": 0.5,
+          "queue_limit": 2000,
+          "timeout_ms": 0,
+          "retries": 0,
+          "backoff_ms": 0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-api",
+        "from": "users",
+        "to": "api",
+        "latency_ms": 5,
+        "probability": 1
+      }
+    ],
+    "faults": []
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 60,
+    "warmup_s": 5
+  }
+}

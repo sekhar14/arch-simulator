@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/engine", "crates/cli", "crates/wasm", "crates/app"]
+# The app needs the system's web view to build; the engine should not.
+default-members = ["crates/engine", "crates/cli", "crates/wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# The theory tests simulate millions of requests, so tests are optimised too.
+[profile.test]
+opt-level = 3

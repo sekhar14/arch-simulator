@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "name": "Region failover",
+  "about": "A whole region goes down. DNS sends people to the other one, but everyone's device remembers the old address for a while.",
+  "design": {
+    "nodes": [
+      {
+        "id": "visitors",
+        "name": "Visitors",
+        "kind": "client",
+        "x": 0,
+        "y": 220,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 300,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.1,
+          "timeout_ms": 2000,
+          "retries": 1,
+          "backoff_ms": 300
+        }
+      },
+      {
+        "id": "dns",
+        "name": "DNS",
+        "kind": "dns",
+        "x": 320,
+        "y": 220,
+        "config": {
+          "policy": "failover",
+          "ttl_s": 60,
+          "lookup_ms": 20,
+          "resolvers": 1000,
+          "health_checks": true,
+          "check_every_s": 10,
+          "fail_after": 3,
+          "pass_after": 3
+        }
+      },
+      {
+        "id": "lb-a",
+        "name": "Load balancer A",
+        "kind": "load_balancer",
+        "x": 660,
+        "y": 60,
+        "config": {
+          "policy": "round_robin",
+          "check_every_s": 10
+        },
+        "group": "region-a"
+      },
+      {
+        "id": "app-a",
+        "name": "App A",
+        "kind": "service",
+        "x": 940,
+        "y": 60,
+        "config": {
+          "instances": 4,
+          "concurrency": 20,
+          "service_ms": 12,
+          "queue_limit": 200,
+          "timeout_ms": 1000
+        },
+        "group": "region-a"
+      },
+      {
+        "id": "db-a",
+        "name": "Database A",
+        "kind": "database",
+        "x": 1220,
+        "y": 60,
+        "config": {
+          "replicas": 1,
+          "connections": 20,
+          "read_ms": 6,
+          "write_ms": 10
+        },
+        "group": "region-a"
+      },
+      {
+        "id": "lb-b",
+        "name": "Load balancer B",
+        "kind": "load_balancer",
+        "x": 660,
+        "y": 380,
+        "config": {
+          "policy": "round_robin",
+          "check_every_s": 10
+        },
+        "group": "region-b"
+      },
+      {
+        "id": "app-b",
+        "name": "App B",
+        "kind": "service",
+        "x": 940,
+        "y": 380,
+        "config": {
+          "instances": 4,
+          "concurrency": 20,
+          "service_ms": 12,
+          "queue_limit": 200,
+          "timeout_ms": 1000
+        },
+        "group": "region-b"
+      },
+      {
+        "id": "db-b",
+        "name": "Database B",
+        "kind": "database",
+        "x": 1220,
+        "y": 380,
+        "config": {
+          "replicas": 1,
+          "connections": 20,
+          "read_ms": 6,
+          "write_ms": 10
+        },
+        "group": "region-b"
+      }
+    ],
+    "edges": [
+      {
+        "id": "visitors-dns",
+        "from": "visitors",
+        "to": "dns",
+        "latency_ms": 0,
+        "probability": 1
+      },
+      {
+        "id": "dns-lb-a",
+        "from": "dns",
+        "to": "lb-a",
+        "latency_ms": 20,
+        "probability": 1
+      },
+      {
+        "id": "dns-lb-b",
+        "from": "dns",
+        "to": "lb-b",
+        "latency_ms": 60,
+        "probability": 1
+      },
+      {
+        "id": "lb-a-app-a",
+        "from": "lb-a",
+        "to": "app-a",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "app-a-db-a",
+        "from": "app-a",
+        "to": "db-a",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "lb-b-app-b",
+        "from": "lb-b",
+        "to": "app-b",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "app-b-db-b",
+        "from": "app-b",
+        "to": "db-b",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "region-a",
+        "effect": "crash",
+        "start_s": 60,
+        "end_s": 220
+      }
+    ],
+    "groups": [
+      {
+        "id": "region-a",
+        "name": "Region A",
+        "kind": "region",
+        "x": 610,
+        "y": -20,
+        "w": 850,
+        "h": 250,
+        "config": {}
+      },
+      {
+        "id": "region-b",
+        "name": "Region B",
+        "kind": "region",
+        "x": 610,
+        "y": 300,
+        "w": 850,
+        "h": 250,
+        "config": {}
+      }
+    ]
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 300,
+    "warmup_s": 5
+  },
+  "runs": 3
+}

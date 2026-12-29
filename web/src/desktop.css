@@ -1,0 +1,121 @@
+/* The desktop app. Everything here hangs on html.desktop, so the browser version
+   keeps its own look. The board and its parts are the same in both. */
+html.desktop {
+  --chrome: #f3f4f4;
+  --line: #d3d7d9;
+  --field: #b4bbbf;
+  --press: #e1e5e6;
+  --title: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "Adwaita Sans", "Cantarell", "Ubuntu Sans", "Ubuntu", "Noto Sans", system-ui, sans-serif;
+  --ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Adwaita Sans", "Cantarell", "Ubuntu Sans", "Ubuntu", "Noto Sans", system-ui, sans-serif;
+  font: 400 13px/1.4 var(--ui);
+}
+.desktop body { background: var(--chrome); overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; cursor: default; }
+.desktop :is(input, textarea, .summary, .detail [role="tabpanel"]) { user-select: text; -webkit-user-select: text; }
+.desktop :is(button, summary, .menu summary, .about summary, .measured summary) { cursor: default; }
+.desktop :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.desktop :is(.hint, .field small, .check small, .meaning, .figure small, .table small, .about p) { font-size: 12px !important; }
+.desktop .link, .desktop .about summary, .desktop .measured summary { text-decoration: none; }
+.desktop .link:hover, .desktop .about summary:hover, .desktop .measured summary:hover { text-decoration: underline; }
+.desktop .plain { border: 1px solid var(--field); border-radius: 4px; padding: 3px 11px; background: #fdfdfd; }
+.desktop .plain:hover { background: var(--press); color: inherit; }
+.desktop .plain:active { background: #d3d9db; }
+
+.desktop .app { height: 100%; display: flex; flex-direction: column; }
+
+/* Toolbar */
+.toolbar { display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--line); flex: none; }
+.toolbar .split { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
+.tool { width: 30px; height: 28px; display: grid; place-content: center; border-radius: 4px; }
+.tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tool:not(:disabled):hover { background: var(--press); }
+.tool:not(:disabled):active { background: #d3d9db; }
+.tool[aria-pressed="false"] { color: #7b868b; }
+.toolbar .zoom { width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.toolbar .title { flex: 1 1 0; min-width: 60px; max-width: 420px; margin: 0 auto; height: 26px; border: 1px solid transparent; border-radius: 4px; background: none; text-align: center; text-overflow: ellipsis; font-weight: 600; }
+.toolbar .title:hover { border-color: var(--line); }
+.toolbar .title:focus { background: #fff; border-color: var(--field); }
+.desktop .run { gap: 8px; height: 28px; min-width: 78px; padding: 0 12px; border-radius: 4px; background: var(--wall); color: var(--ink); font: 600 13px/1 var(--ui); flex-direction: row-reverse; }
+.desktop .run::after { border-left: 9px solid var(--ink); border-block: 5.5px solid transparent; }
+.desktop .run.is-running::after { width: 9px; height: 9px; background: var(--ink); }
+.desktop .run:hover { background: #e6a90f; }
+.desktop .run:active { transform: none; background: #d89d08; }
+
+/* Panels */
+.desktop main { flex: 1; min-height: 0; display: flex; margin: 0; border: 0; }
+.desktop .stage { flex: 1; height: auto; min-width: 240px; }
+.desktop .tray { width: var(--left); max-height: none; flex: none; background: var(--chrome); padding: 0 0 8px; }
+.desktop .tray-find { position: sticky; top: 0; z-index: 1; width: 100%; margin: 0; height: 32px; border: 0; border-bottom: 1px solid var(--line); padding: 0 10px; background: #fff; }
+.desktop .tray-find:focus-visible { outline-offset: -2px; }
+.desktop .tray h2 { font-size: 12px; font-weight: 600; color: var(--soft); padding: 9px 10px 3px; }
+.desktop .tray section > div { grid-template-columns: minmax(0, 1fr); }
+.desktop .tray button { display: flex; align-items: center; gap: 9px; justify-content: flex-start; height: 27px; padding: 0 10px; font-size: 13px; text-align: left; cursor: default; }
+.desktop .tray button:hover { background: var(--press); }
+.desktop .tray button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop .tray svg { width: 30px; flex: none; }
+.desktop .tray .ink { stroke-width: 8px; }
+.desktop .inspector { width: var(--right); flex: none; border: 0; background: var(--chrome); padding: 10px 12px 14px; }
+.desktop .inspector header { margin-bottom: 10px; }
+.desktop .inspector h2 { font-size: 14px; }
+.desktop .inspector header p { font-size: 12px; }
+.desktop .inspector .name { border: 1px solid var(--field); border-radius: 4px; background: #fff; padding: 4px 7px; font: 600 14px/1.3 var(--ui); }
+.desktop .inspector textarea { border-color: var(--field); border-radius: 4px; padding: 5px 7px; }
+.desktop .group { padding: 10px 0; gap: 7px; border-color: var(--line); }
+.desktop .group h3 { font-size: 13px; font-weight: 600; }
+.desktop .field { grid-template-columns: minmax(0, 1fr) 104px; }
+.desktop .field:has(select) { grid-template-columns: minmax(0, 1fr); }
+.desktop :is(.field .box, .field select, .paste input, .whose select) { border-color: var(--field); border-radius: 4px; min-height: 26px; background-color: #fff; }
+.desktop .field select { padding: 2px 6px; }
+.desktop .field input { padding: 2px 7px; }
+.desktop .field .box:focus-within { outline-width: 2px; }
+.desktop .field .box span { font-size: 12px; }
+.desktop .fault { border-radius: 4px; }
+
+.edge { position: relative; flex: none; background: var(--line); z-index: 6; touch-action: none; }
+.edge::after { content: ""; position: absolute; }
+.edge-left, .edge-right { width: 1px; cursor: col-resize; }
+.edge-left::after, .edge-right::after { inset: 0 -4px; }
+.edge-bottom { height: 1px; cursor: row-resize; }
+.edge-bottom::after { inset: -4px 0; }
+.edge:hover, .edge:active, .edge:focus-visible { background: var(--blue); outline: 1px solid var(--blue); outline-offset: 0; }
+
+/* The board fills its panel; its buttons are in the toolbar */
+.desktop .react-flow__controls { display: none; }
+.desktop .messages > div { border-width: 1px; border-radius: 6px; padding: 8px 12px; box-shadow: 0 3px 12px rgb(23 25 28 / 0.18); }
+.desktop .messages .notice { display: none; }
+.desktop .empty h2 { font: 600 22px/1.2 var(--title); }
+.desktop .caption { min-height: 34px; padding: 3px 10px; font-size: 13px; border-color: var(--line); background: var(--chrome); }
+.desktop .caption p { border-left-width: 4px; }
+.desktop .caption ul { font-size: 12px; display: flex; }
+
+/* Results */
+.dock { flex: none; }
+.desktop .results { height: var(--bottom); max-height: 62vh; margin: 0; padding: 0; gap: 0; background: #fff; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr); }
+.desktop .results .summary { padding: 10px 16px 12px 12px; border-right: 1px solid var(--line); }
+.desktop .verdict h2 { font: 600 19px/1.25 var(--title); }
+.desktop .verdict p { line-height: 1.45; }
+.desktop .figures { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px 16px; margin: 10px 0 8px; }
+.desktop .figure dt { font-size: 12px; }
+.desktop .figure dd { font: 600 18px/1.25 var(--title); }
+.desktop .ideas h3, .desktop .test-head h3 { font-size: 13px; font-weight: 600; }
+.desktop .tabs { gap: 0; margin: 0; height: 32px; padding-right: 8px; background: var(--chrome); border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+.desktop .tabs [role="tab"] { height: 32px; padding: 0 11px; border: 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+.desktop .tabs [role="tab"]:hover { background: var(--press); }
+.desktop .tabs [aria-selected="true"] { font-weight: 600; background: #fff; border-color: var(--wall); }
+.desktop .tabs .play { order: 1; margin-left: auto; width: 74px; }
+.desktop .detail [role="tabpanel"] { padding: 8px 12px 12px; }
+.desktop .story { grid-template-columns: 148px minmax(0, 1fr); padding-top: 0; }
+.desktop .story li { border-left-width: 3px; }
+.desktop .test { padding: 8px 0 11px; }
+.desktop .test .answer { font: 600 16px/1.3 var(--title); }
+.desktop .table :is(th, td) { padding-block: 3px; }
+.desktop .test table { font-size: 13px; }
+
+.status { display: flex; align-items: center; gap: 18px; flex: none; height: 24px; padding: 0 10px; border-top: 1px solid var(--line); font-size: 12px; color: #3d464b; white-space: nowrap; }
+.status [role="status"] { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.status ~ *, .dock[hidden] { display: none; }
+
+/* Scroll bars as the system draws them on the board's side of the window */
+.desktop ::-webkit-scrollbar { width: 11px; height: 11px; }
+.desktop ::-webkit-scrollbar-thumb { background: #b9c1c5; border: 3px solid transparent; background-clip: padding-box; border-radius: 6px; }
+.desktop ::-webkit-scrollbar-thumb:hover { background-color: #8f989d; }
+.desktop :is(.tray, .inspector, .summary, .detail [role="tabpanel"]) { scrollbar-width: auto; }

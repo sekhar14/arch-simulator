@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "name": "Bad release",
+  "about": "A new version with a bug rolls out, a few instances at a time. A minute later someone rolls it back.",
+  "design": {
+    "nodes": [
+      {
+        "id": "users",
+        "name": "Users",
+        "kind": "client",
+        "x": 0,
+        "y": 180,
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 300,
+            "shape": {
+              "type": "steady"
+            }
+          },
+          "write_ratio": 0.1,
+          "timeout_ms": 1500,
+          "retries": 0,
+          "backoff_ms": 200
+        }
+      },
+      {
+        "id": "lb",
+        "name": "Load balancer",
+        "kind": "load_balancer",
+        "x": 280,
+        "y": 180,
+        "config": {
+          "policy": "round_robin",
+          "check_every_s": 10
+        }
+      },
+      {
+        "id": "shop",
+        "name": "Shop",
+        "kind": "service",
+        "x": 560,
+        "y": 180,
+        "config": {
+          "instances": 8,
+          "concurrency": 12,
+          "service_ms": 15,
+          "start_s": 10,
+          "queue_limit": 100,
+          "timeout_ms": 800
+        },
+        "look": "deployment"
+      },
+      {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "x": 840,
+        "y": 180,
+        "config": {
+          "replicas": 1,
+          "connections": 30,
+          "read_ms": 5,
+          "write_ms": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "users-lb",
+        "from": "users",
+        "to": "lb",
+        "latency_ms": 15,
+        "probability": 1
+      },
+      {
+        "id": "lb-shop",
+        "from": "lb",
+        "to": "shop",
+        "latency_ms": 1,
+        "probability": 1
+      },
+      {
+        "id": "shop-db",
+        "from": "shop",
+        "to": "db",
+        "latency_ms": 1,
+        "probability": 1
+      }
+    ],
+    "faults": [
+      {
+        "node": "shop",
+        "effect": "release",
+        "errors": 0.3,
+        "start_s": 40,
+        "end_s": 100
+      }
+    ],
+    "groups": []
+  },
+  "run": {
+    "seed": 1,
+    "duration_s": 160,
+    "warmup_s": 5
+  },
+  "runs": 3
+}
