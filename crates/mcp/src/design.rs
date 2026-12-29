@@ -125,9 +125,20 @@ pub fn load(value: Value) -> Result<Loaded, String> {
 
 /// What the app would fill in when it opens the file, so that both see the
 /// same design.
-fn fill(drawing: &mut Map<String, Value>) {
+pub fn fill(drawing: &mut Map<String, Value>) {
+    let defaults = crate::guide::defaults();
     for n in list(drawing, "nodes") {
-        n.entry("config").or_insert_with(|| json!({}));
+        let kind = n.get("kind").and_then(Value::as_str).and_then(|k| defaults.iter().find(|d| d.0 == k));
+        let config = n.entry("config").or_insert_with(|| json!({}));
+        // The engine reads a timeout or retry that is left out as none at all.
+        // The guide promises, and the app fills in, the default of the kind.
+        if let (Some((_, all)), Some(config)) = (kind, config.as_object_mut()) {
+            for (key, _) in crate::guide::WAITING {
+                if let (Some(v), false) = (all.get(key), config.contains_key(key)) {
+                    config.insert(key.into(), v.clone());
+                }
+            }
+        }
     }
     for e in list(drawing, "edges") {
         if !e.contains_key("id") {

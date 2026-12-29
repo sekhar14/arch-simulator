@@ -1,13 +1,15 @@
 //! A server for the Model Context Protocol, over standard input and output.
 //! Coding agents describe a design; every number they get back is simulated.
 
+mod answer;
 mod design;
 mod guide;
 mod judge;
 mod save;
 mod stress;
 
-pub use design::{read, Loaded};
+pub use answer::check_answer;
+pub use design::{fill, read, Loaded};
 pub use guide::{all_explained, defaults, explained, guide};
 pub use judge::{passes, share, short, summary};
 pub use save::{lay_out, save};
@@ -70,6 +72,23 @@ struct SaveArgs {
     /// Replace the file if it already holds a design. Default: false.
     #[serde(default)]
     overwrite: bool,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AnswerArgs {
+    /// The untouched problem: a design file (.json). Give this or `problem`.
+    #[serde(default)]
+    problem_path: Option<String>,
+    /// The problem itself, in the format of `guide`.
+    #[serde(default)]
+    problem: Option<Map<String, Value>>,
+    /// The changed version: a design file (.json). Give this or `answer`.
+    #[serde(default)]
+    answer_path: Option<String>,
+    /// The changed version itself, in the format of `guide`.
+    #[serde(default)]
+    answer: Option<Map<String, Value>>,
 }
 
 #[derive(Clone)]
@@ -165,6 +184,24 @@ impl Simulator {
     }
 
     #[tool(
+        description = "Practice problems: check whether a changed design solves the problem it started from. Simulates both under the problem's goal, faults, duration and seed. Says whether it is solved, whether traffic, faults or outside services were changed to make it easier, and lists every change. Read \"Practice problems\" in `guide` before setting one.",
+        annotations(title = "Check an answer", read_only_hint = true, open_world_hint = false)
+    )]
+    async fn check_answer(
+        &self,
+        Parameters(args): Parameters<AnswerArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        timed(context, move |stop| {
+            let problem = read(&Source { path: args.problem_path, design: args.problem });
+            let problem = problem.map_err(|e| format!("The problem: {e}"))?;
+            let answer = read(&Source { path: args.answer_path, design: args.answer });
+            check_answer(&problem, answer.map_err(|e| format!("The answer: {e}"))?, stop)
+        })
+        .await
+    }
+
+    #[tool(
         description = "Check a design and save it as a file that a person can open in the Arch Simulator app. Places the parts on the board when they have no positions.",
         annotations(
             title = "Save a design",
@@ -186,7 +223,7 @@ impl Simulator {
 
 #[tool_handler(
     name = "arch-simulator",
-    instructions = "Design software architectures and test them with a discrete-event simulator. Call `guide` first. Then write a design, `simulate` it, change what breaks and simulate again; `find_limit` and `failure_drill` test it further, and `save_design` hands it to the person. Quote only numbers these tools return. They are as good as the settings: say which settings came from measurements and which are guesses, and do not present results as a promise about production."
+    instructions = "Design software architectures and test them with a discrete-event simulator. Call `guide` first. Then write a design, `simulate` it, change what breaks and simulate again; `find_limit` and `failure_drill` test it further, and `save_design` hands it to the person. People can also practise: set them a broken design to repair, and judge it with `check_answer`. Quote only numbers these tools return. They are as good as the settings: say which settings came from measurements and which are guesses, and do not present results as a promise about production."
 )]
 impl ServerHandler for Simulator {}
 

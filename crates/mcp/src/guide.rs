@@ -45,7 +45,7 @@ pub fn examples(name: Option<&str>) -> Result<Value, String> {
 /// Ready-made parts, the same as in the app. web/src/mcp.test.ts compares them.
 const PARTS: &str = include_str!("parts.json");
 
-const WAITING: [(&str, &str); 5] = [
+pub const WAITING: [(&str, &str); 5] = [
     ("timeout_ms", "gives up on a call after this; 0 waits for ever"),
     ("retries", "tries again this many times"),
     ("backoff_ms", "wait before a retry, doubling each time"),
@@ -259,6 +259,17 @@ const END: &str = r#"
 2. `simulate`. Fix the cause it names, one change at a time, and simulate again with the same seed.
 3. `find_limit` and `failure_drill` once it meets the goal. Use a `run.duration_s` of at least 60 for the drill.
 4. `save_design`, so the person can open and change it in the app.
+
+## Practice problems
+When somebody wants to learn or practise, set a problem: a design that misses its goal, for them to repair in the app.
+1. Ask for their level and what they want to practise, unless they said so. One cause for a beginner, two that hide each other for somebody experienced.
+2. Write a believable system and story with `targets`, and one real cause: too few connections, no timeout on a slow service, retries that pile up, a cache that starts cold, one instance where a crash hurts, a hot partition.
+3. `simulate` it. It must miss its goal, and for the reason you meant.
+4. Repair it yourself and pass both to `check_answer`. Only set the problem if that says `solved`: an outside service with 1% errors and no retries, for example, can never reach 99.9%.
+5. `save_design` it twice: `<name>.json` to work on, and `<name>.original.json` to compare with. Names, `about` and what you tell them describe what users notice, never the cause or the repair. Say that a solution exists, what the goal is, and what must stay as it is: traffic, faults and outside services.
+6. When they ask for help, first ask what they see. Then give one hint at a time: where to look, then what it means, and the repair only if they ask for it.
+7. When they are done, `check_answer` with both files. `solved` decides, not your opinion. Still look at `changes`: a database that became ten times faster by itself, or a call that was dropped, meets the goal but repairs nothing. Say so kindly, and ask how they would do that in reality.
+8. Afterwards explain why it broke, using the numbers. Offer a next step: `find_limit` or `failure_drill` on their version, or a harder problem.
 
 It does not simulate memory, disk, network bandwidth, or locks between writes to the same row.
 "#;

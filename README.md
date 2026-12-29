@@ -59,6 +59,10 @@ For Codex, start the line with `codex mcp add arch-simulator --` instead.
 
 Then ask, for example: *"Design a URL shortener for 2,000 redirects a second with the arch-simulator tools. Find what breaks first, fix it, and save the design."* The agent draws the design, simulates it, finds its traffic limit, breaks each part in turn, and saves a file you can open in the app. All figures come from the simulator, and misspelled settings are refused instead of ignored.
 
+### Practise system design
+
+Your agent can also set you problems. Ask, for example: *"Set me a beginner system design problem with the arch-simulator tools."* It saves a design that breaks. You open it in the app, find out why, and repair it. When you save it and say you are done, the simulator checks whether your version meets the goal, and whether you did that without lowering the traffic. Ask for a hint if you are stuck.
+
 ## Use
 
 Pick one under **File > Examples** (**Designs** in the browser), press **Run**, then change something and run it again.

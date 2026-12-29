@@ -1,4 +1,4 @@
-use archsim_mcp::{failure_drill, find_limit, guide, read, save, summary, Loaded, Source};
+use archsim_mcp::{check_answer, failure_drill, find_limit, guide, read, save, summary, Loaded, Source};
 use serde_json::{json, Value};
 use std::sync::atomic::AtomicBool;
 
@@ -206,4 +206,99 @@ fn numbers_are_short_but_failures_never_vanish() {
         [short(0.0), short(431.3789), short(2.34567), short(0.0123456), short(695685.4), short(f64::NAN)],
         [json!(0), json!(431.4), json!(2.346), json!(0.01235), json!(695685), Value::Null]
     );
+}
+
+/// Two connections of 10 ms each answer 200 a second; 400 arrive.
+fn problem() -> Value {
+    let mut v = small();
+    v["targets"] = json!({"success": 0.99});
+    v["design"]["nodes"][0]["config"]["traffic"]["rate"] = json!(400);
+    v["design"]["nodes"][2]["config"] = json!({"connections": 2, "read_ms": 10, "write_ms": 10});
+    v["design"]["nodes"].as_array_mut().unwrap().push(
+        json!({"id": "pay", "name": "Payments", "kind": "external", "config": {"latency_ms": 20, "error_rate": 0}}),
+    );
+    v["design"]["edges"].as_array_mut().unwrap().push(json!({"from": "app", "to": "pay"}));
+    v["design"]["faults"] = json!([{"node": "pay", "effect": "slow", "factor": 2, "start_s": 10, "end_s": 15}]);
+    v
+}
+fn checked(answer: Value) -> Value {
+    check_answer(&load(problem()).unwrap(), load(answer).unwrap(), &go()).unwrap()
+}
+
+#[test]
+fn a_repair_solves_the_problem_and_is_described() {
+    let mut v = problem();
+    v["design"]["nodes"][2]["config"]["connections"] = json!(20);
+    v["design"]["nodes"].as_array_mut().unwrap().push(json!({"id": "c", "name": "Cache", "kind": "cache"}));
+    v["design"]["edges"][1] = json!({"id": "drawn-again", "from": "app", "to": "db", "latency_ms": 1});
+    v["design"]["edges"].as_array_mut().unwrap().push(json!({"from": "c", "to": "db"}));
+    v["design"]["edges"].as_array_mut().unwrap().push(json!({"from": "app", "to": "c"}));
+    let r = checked(v);
+    assert_eq!(r["solved"], true, "{r:#}");
+    assert_eq!(r["problem"]["meets_goal"], false);
+    assert_eq!(r["conditions_changed"], json!([]));
+    assert_eq!(
+        r["changes"],
+        json!([
+            "db: connections 2 -> 20",
+            "added Cache (cache)",
+            "added a connection from Cache to db",
+            "added a connection from app to Cache"
+        ])
+    );
+}
+
+#[test]
+fn an_unchanged_problem_is_not_solved() {
+    let r = checked(problem());
+    assert_eq!((&r["solved"], &r["changes"], &r["conditions_changed"]), (&json!(false), &json!([]), &json!([])));
+}
+
+#[test]
+fn making_the_problem_easier_does_not_solve_it() {
+    let mut v = problem();
+    v["design"]["nodes"][0]["config"]["traffic"]["rate"] = json!(20);
+    let r = checked(v);
+    assert_eq!((&r["solved"], &r["answer"]["meets_goal"]), (&json!(false), &json!(true)), "{r:#}");
+    assert_eq!(r["conditions_changed"], json!(["People: traffic rate 400 -> 20"]));
+
+    // The goal and the run are those of the problem, whatever the answer says.
+    let mut v = problem();
+    v["targets"] = json!({"success": 0.01});
+    v["run"] = json!({"duration_s": 10, "warmup_s": 1, "seed": 9});
+    assert_eq!(checked(v)["solved"], false);
+
+    let mut v = problem();
+    v["design"]["nodes"][2]["config"]["connections"] = json!(20);
+    v["design"]["nodes"][3]["config"] = json!({"latency_ms": 1, "error_rate": 0});
+    v["design"]["faults"] = json!([]);
+    let r = checked(v);
+    assert_eq!((&r["solved"], r["conditions_changed"].as_array().unwrap().len()), (&json!(false), 2), "{r:#}");
+}
+
+/// What is left out has to be the default the guide names, also next to
+/// settings that are given.
+#[test]
+fn a_timeout_or_retry_that_is_left_out_gets_its_default() {
+    for (kind, all) in archsim_mcp::defaults() {
+        if kind == "cluster" {
+            continue;
+        }
+        let known = all.as_object().unwrap();
+        let (key, value) = known.iter().find(|(_, v)| v.is_number()).unwrap();
+        let mut nodes =
+            vec![json!({"id": "x", "kind": kind, "config": {key: value}}), json!({"id": "end", "kind": "database"})];
+        let mut edges = vec![json!({"from": "x", "to": "end"})];
+        if kind != "client" {
+            nodes.push(json!({"id": "users", "kind": "client"}));
+            edges.push(json!({"from": "users", "to": "x"}));
+        }
+        if matches!(kind, "database" | "store" | "external") {
+            edges.remove(0);
+            nodes.remove(1);
+        }
+        let d = load(json!({"design": {"nodes": nodes, "edges": edges}})).unwrap_or_else(|e| panic!("{kind}: {e}"));
+        let read = serde_json::to_value(&d.design.nodes[0]).unwrap();
+        assert_eq!(read["config"], all, "{kind}");
+    }
 }

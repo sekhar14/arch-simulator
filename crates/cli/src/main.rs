@@ -97,7 +97,11 @@ fn go(args: Vec<String>) -> Result<bool, String> {
     let path = path.ok_or(HELP)?;
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
     let looks: Looks = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
-    let mut saved: Saved = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+    let mut file: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+    if let Some(drawing) = file.get_mut("design").and_then(serde_json::Value::as_object_mut) {
+        archsim_mcp::fill(drawing);
+    }
+    let mut saved: Saved = serde_json::from_value(file).map_err(|e| format!("{path}: {e}"))?;
     saved.run.seed = seed.unwrap_or(saved.run.seed);
     saved.run.duration_s = duration.unwrap_or(saved.run.duration_s);
     let study = simulate_many(&saved.design, &saved.run, runs)
