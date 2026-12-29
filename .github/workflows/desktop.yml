@@ -81,3 +81,31 @@ jobs:
             target/**/release/bundle/**/*.deb
             target/**/release/bundle/**/*.AppImage
             target/**/release/bundle/**/*.dmg
+  # A tag such as v0.1.0 also puts the installers on the Releases page, once all
+  # three have been built and have started.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: arch-simulator-*, path: installers }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Draw a software architecture, run traffic and failures through it, and see where it breaks.
+
+          | System | File |
+          | --- | --- |
+          | Windows | the one ending in `-setup.exe` |
+          | macOS (Apple and Intel) | `.dmg` |
+          | Debian, Ubuntu | `.deb` |
+          | Other Linux | `.AppImage` |
+
+          These installers are not signed yet, so Windows and macOS warn about them. Where Windows Smart App Control is on, it blocks them.
+          NOTES
+          find installers -type f -print0 | xargs -0 gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Arch Simulator ${TAG#v}" --notes-file notes.md --verify-tag
