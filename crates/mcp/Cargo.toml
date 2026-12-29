@@ -1,0 +1,13 @@
+[package]
+name = "archsim-mcp"
+description = "Lets coding agents design and test architectures with the simulator, over the Model Context Protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+archsim-engine = { path = "../engine" }
+rmcp = { version = "3.17", default-features = false, features = ["macros", "server", "transport-io"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["rt", "time"] }

@@ -1,0 +1,131 @@
+{
+  "name": "URL shortener v1",
+  "about": "2,000 redirects/s (reads) and 20 new links/s (writes) through a gateway, app, cache and database. Guesses: cache hit ratio 0.9, service time 3 ms, 2 DB replicas, 20 ms client latency. Known gap: a 10 s database primary loss fails about 18% of link creations (redirects unaffected).",
+  "targets": {
+    "success": 0.999,
+    "p99_ms": 100
+  },
+  "run": {
+    "duration_s": 60,
+    "warmup_s": 5,
+    "seed": 1
+  },
+  "runs": 5,
+  "design": {
+    "nodes": [
+      {
+        "id": "redirects",
+        "name": "Redirect clients",
+        "kind": "client",
+        "look": "client",
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 2000
+          },
+          "write_ratio": 0
+        },
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "id": "creators",
+        "name": "Link creators",
+        "kind": "client",
+        "look": "client",
+        "config": {
+          "traffic": {
+            "mode": "open",
+            "rate": 20
+          },
+          "write_ratio": 1
+        },
+        "x": 0.0,
+        "y": 160.0
+      },
+      {
+        "id": "gateway",
+        "name": "Gateway",
+        "kind": "load_balancer",
+        "look": "gateway",
+        "config": {
+          "policy": "round_robin"
+        },
+        "x": 280.0,
+        "y": 0.0
+      },
+      {
+        "id": "app",
+        "name": "App",
+        "kind": "service",
+        "look": "service",
+        "config": {
+          "instances": 4,
+          "concurrency": 32,
+          "service_ms": 3
+        },
+        "x": 560.0,
+        "y": 0.0
+      },
+      {
+        "id": "cache",
+        "name": "Redis cache",
+        "kind": "cache",
+        "look": "cache",
+        "config": {
+          "hit_ratio": 0.9,
+          "latency_ms": 1
+        },
+        "x": 840.0,
+        "y": 0.0
+      },
+      {
+        "id": "db",
+        "name": "Links DB",
+        "kind": "database",
+        "look": "database",
+        "config": {
+          "replicas": 2,
+          "connections": 20
+        },
+        "x": 1120.0,
+        "y": 0.0
+      }
+    ],
+    "edges": [
+      {
+        "from": "redirects",
+        "to": "gateway",
+        "latency_ms": 20,
+        "id": "redirects-gateway"
+      },
+      {
+        "from": "creators",
+        "to": "gateway",
+        "latency_ms": 20,
+        "id": "creators-gateway"
+      },
+      {
+        "from": "gateway",
+        "to": "app",
+        "latency_ms": 1,
+        "id": "gateway-app"
+      },
+      {
+        "from": "app",
+        "to": "cache",
+        "latency_ms": 1,
+        "id": "app-cache"
+      },
+      {
+        "from": "cache",
+        "to": "db",
+        "latency_ms": 1,
+        "id": "cache-db"
+      }
+    ],
+    "groups": [],
+    "faults": []
+  },
+  "version": 1
+}

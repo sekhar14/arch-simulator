@@ -2,11 +2,12 @@
 
 An open-source **system design simulator**. Draw a software architecture, send traffic through it, break parts of it, and see what gives way first.
 
-![A ticket site under a rush of visitors. The result says that it breaks at the database, and why.](docs/screenshot.png)
+![A ticket site under a rush of visitors: the database fills up, the app turns people away, and the result says that it breaks at the database.](docs/demo.gif)
 
 - **Draw** with about 20 kinds of parts: load balancers, services, Kubernetes, databases, caches, message queues, DNS and other parts of distributed systems.
 - **Run** it. Every request is simulated, and the result tells you in plain words what broke, when and why.
 - **Test** it: load tests find how much traffic it can take, and failure drills find what brings it down.
+- **Let your coding agent use it.** Claude Code and Codex can design and test architectures with it, over [MCP](#use-it-from-claude-code-or-codex).
 
 It is a desktop app written in Rust, and it also runs in a browser. Your designs stay on your computer.
 
@@ -20,20 +21,43 @@ To try it, open [examples/ride-hailing.json](examples/ride-hailing.json) in the 
 
 ## Install
 
-You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and the [libraries Tauri lists](https://v2.tauri.app/start/prerequisites/) for your system.
+Download the installer for Windows or Linux from [Releases](https://github.com/sekhar14/arch-simulator/releases/latest). On a Mac, build it yourself.
+
+The installers are not signed yet, so Windows warns about them, and Smart App Control blocks them where it is on.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and the [libraries Tauri lists](https://v2.tauri.app/start/prerequisites/) for your system. On Windows, install Rust and the libraries inside WSL and put `wsl` in front of the last line.
 
 ```
 cd web && npm install && npm run build && cd ..
 bash scripts/engine.sh app-run
 ```
 
-On Windows, install Rust and the libraries inside WSL and put `wsl` in front of the last line.
-
-To use it in a browser instead, you only need Node.js. Run this, then open http://localhost:5180:
+To use it in a browser, you only need Node.js. Run this, then open http://localhost:5180:
 
 ```
 cd web && npm install && npm run dev
 ```
+
+</details>
+
+## Use it from Claude Code or Codex
+
+The installed app is also an MCP server. Add it once, with the line for your system:
+
+```
+# Windows (PowerShell)
+claude mcp add --scope user arch-simulator -- "$env:LOCALAPPDATA\Arch Simulator\arch-simulator.exe" mcp
+
+# Linux (.deb)
+claude mcp add --scope user arch-simulator -- arch-simulator mcp
+```
+
+For Codex, start the line with `codex mcp add arch-simulator --` instead.
+
+Then ask, for example: *"Design a URL shortener for 2,000 redirects a second with the arch-simulator tools. Find what breaks first, fix it, and save the design."* The agent draws the design, simulates it, finds its traffic limit, breaks each part in turn, and saves a file you can open in the app. All figures come from the simulator, and misspelled settings are refused instead of ignored.
 
 ## Use
 

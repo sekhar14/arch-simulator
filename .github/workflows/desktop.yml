@@ -1,8 +1,8 @@
 # Builds the installers. Start it by hand under Actions, or push a tag such as
 # v0.1.0. The installers appear at the bottom of the finished run.
 #
-# They are not signed. Windows and macOS warn about unsigned programs, and
-# Windows Smart App Control refuses them.
+# They are not signed. Windows warns about unsigned programs, and Smart App
+# Control refuses them.
 name: Desktop app
 on:
   workflow_dispatch:
@@ -16,9 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: windows, os: windows-latest, bundles: "nsis", args: "" }
-          - { name: linux, os: ubuntu-22.04, bundles: "deb,appimage", args: "" }
-          - { name: macos, os: macos-latest, bundles: "dmg", args: "--target universal-apple-darwin" }
+          - { name: windows, os: windows-latest, bundles: "nsis" }
+          - { name: linux, os: ubuntu-22.04, bundles: "deb,appimage" }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -29,12 +28,10 @@ jobs:
         with: { node-version: 24 }
       - if: matrix.name == 'linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
-      - if: matrix.name == 'macos'
-        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - run: npm ci && npm run build
         working-directory: web
-      - run: cargo test -p archsim-engine -p arch-simulator
-      - run: npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
+      - run: cargo test -p archsim-engine -p archsim-mcp -p arch-simulator
+      - run: npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bundles }}
         working-directory: crates/app
       # Install it and see whether it starts. The page names the design in the
       # title bar, so the title shows that the screens and the program both work.
@@ -62,13 +59,13 @@ jobs:
             for i in $(seq 30); do sleep 1; xdotool search --name " - Arch Simulator" >/dev/null && break; done
             sleep 3; import -window root started.png
             xdotool search --name " - Arch Simulator" getwindowname'
-      - if: matrix.name == 'macos'
-        run: |
-          hdiutil attach -nobrowse -mountpoint /tmp/arch target/universal-apple-darwin/release/bundle/dmg/*.dmg
-          cp -R "/tmp/arch/Arch Simulator.app" /Applications/
-          codesign --verify --deep --strict "/Applications/Arch Simulator.app"
-          open "/Applications/Arch Simulator.app"
-          sleep 15; screencapture -x started.png; pgrep -fl arch-simulator
+      # And whether it serves coding agents.
+      - run: |
+          case ${{ matrix.name }} in
+            windows) app="$(cygpath "$LOCALAPPDATA")/Arch Simulator/arch-simulator.exe" ;;
+            linux) app=/usr/bin/arch-simulator ;;
+          esac
+          node scripts/check-mcp.mjs "$app"
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "started-${{ matrix.name }}", path: started.png, if-no-files-found: ignore }
@@ -79,10 +76,9 @@ jobs:
           path: |
             target/**/release/bundle/**/*.exe
             target/**/release/bundle/**/*.deb
-            target/**/release/bundle/**/*.AppImage
-            target/**/release/bundle/**/*.dmg
-  # A tag such as v0.1.0 also puts the installers on the Releases page, once all
-  # three have been built and have started.
+            target/**/release/bundle/appimage/*.AppImage
+  # A tag such as v0.1.0 also puts the installers on the Releases page, once
+  # they have been built and have started.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -102,10 +98,9 @@ jobs:
           | System | File |
           | --- | --- |
           | Windows | the one ending in `-setup.exe` |
-          | macOS (Apple and Intel) | `.dmg` |
           | Debian, Ubuntu | `.deb` |
           | Other Linux | `.AppImage` |
 
-          These installers are not signed yet, so Windows and macOS warn about them. Where Windows Smart App Control is on, it blocks them.
+          These installers are not signed yet, so Windows warns about them. Where Windows Smart App Control is on, it blocks them.
           NOTES
           find installers -type f -print0 | xargs -0 gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Arch Simulator ${TAG#v}" --notes-file notes.md --verify-tag

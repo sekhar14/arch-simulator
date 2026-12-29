@@ -195,6 +195,14 @@ fn title_bar() {
 }
 
 fn main() {
+    // `arch-simulator mcp` serves a coding agent and opens no window.
+    if std::env::args().skip(1).eq(["mcp"]) {
+        if let Err(e) = archsim_mcp::run() {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

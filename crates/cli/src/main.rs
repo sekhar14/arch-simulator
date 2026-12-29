@@ -1,4 +1,5 @@
 //! `archsim run design.json`: simulate a saved design, for example in CI.
+//! `archsim mcp`: let a coding agent use the simulator.
 
 use archsim_engine::report::{too_many, Estimate, Reason};
 use archsim_engine::{simulate_many, Design, RunConfig};
@@ -8,6 +9,7 @@ use std::process::ExitCode;
 const HELP: &str = "Simulate a design saved from the app.
 
   archsim run <design.json> [options]
+  archsim mcp         serve a coding agent over standard input and output
 
   --runs <n>          repeat with n seeds, 1 to 30 (default 5)
   --seed <n>          first seed
@@ -67,6 +69,9 @@ fn main() -> ExitCode {
 }
 
 fn go(args: Vec<String>) -> Result<bool, String> {
+    if args == ["mcp"] {
+        return archsim_mcp::run().map(|()| true);
+    }
     let mut args = args.into_iter();
     if args.next().as_deref() != Some("run") {
         return Err(HELP.into());

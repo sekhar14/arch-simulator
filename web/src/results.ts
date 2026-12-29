@@ -316,6 +316,13 @@ export function serves(saved: Saved, x: SourceStudy): { success: boolean | null;
     p99: p99_ms == null || job || !x.p99_ms ? null : x.p99_ms.high <= p99_ms,
   };
 }
+/** Misses the goal only because the range is wide: the averages do meet it.
+ *  With few runs and a small group of users, that says little. */
+export function unsure(saved: Saved, study: Study): boolean {
+  const sure = (e: Estimate | null) => e && { mean: e.mean, low: e.mean, high: e.mean };
+  const at = { ...study, success_rate: sure(study.success_rate), p99_ms: sure(study.p99_ms), sources: study.sources?.map((x) => ({ ...x, p99_ms: sure(x.p99_ms) })) };
+  return !passes(saved, study) && passes(saved, at);
+}
 /** The goal a design is held to: its targets, or else 99% success. Every group of users has to get it. */
 export function passes(saved: Saved, study: Study): boolean {
   const { success, p99_ms } = saved.targets;

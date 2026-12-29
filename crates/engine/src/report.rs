@@ -478,7 +478,7 @@ fn all_runs(design: &Design, config: &RunConfig, runs: u32, stop: &AtomicBool) -
 }
 
 /// Ends early once `stop` is set. What it returns then is of no use.
-pub(crate) fn simulate_many_until(
+pub fn simulate_many_until(
     design: &Design,
     config: &RunConfig,
     runs: u32,

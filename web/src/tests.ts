@@ -1,7 +1,7 @@
 /** Questions answered by many simulations: how much can it take, what if a
  *  part fails, and which single change helps most. */
 import { inside, peakRate, scales, type Fault, type Part, type Saved, type Traffic, type Wire } from "./model";
-import { passes, shown, verdict, type Estimate, type Study } from "./results";
+import { passes, shown, unsure, verdict, type Estimate, type Study } from "./results";
 
 /** Runs one design. Null means stopped. */
 export type Ask = (saved: Saved) => Promise<Study | null>;
@@ -46,24 +46,29 @@ export interface Limit {
 export async function findLimit(saved: Saved, ask: Ask, tell: Tell, width = 3): Promise<Limit | null> {
   const points: Load[] = [];
   let capped = false;
-  let first: { times: number; study: Study } | null = null;
+  const missed: { times: number; study: Study }[] = [];
   let done = 0;
   const look = async (all: number[]): Promise<boolean> => {
     const studies = await Promise.all(all.map((t) => ask(few(scaled(saved, t)))));
     if (studies.some((s) => !s)) return false;
-    studies.forEach((study, i) => {
+    // More runs where the first few cannot tell.
+    const again = await Promise.all(studies.map((s, i) => (unsure(saved, s!) ? ask({ ...scaled(saved, all[i]), runs: 10 }) : s)));
+    if (again.some((s) => !s)) return false;
+    again.forEach((study, i) => {
       const s = study!;
       if (s.first.truncated) { capped = true; return; }
       const ok = passes(saved, s);
       points.push({ times: all[i], success: shown(s).success, p99: shown(s).p99, ok });
-      if (!ok && (!first || all[i] < first.times)) first = { times: all[i], study: s };
+      if (!ok) missed.push({ times: all[i], study: s });
     });
     points.sort((a, b) => a.times - b.times);
     done += all.length;
     tell(done, Math.max(done + 4, 14));
     return true;
   };
-  const failed = () => points.find((p) => !p.ok);
+  // Less traffic can fare worse, for example while everything is cold. Only a
+  // miss above a level that passes is a limit.
+  const failed = () => { const from = points.findIndex((p) => p.ok); return points.find((p, i) => !p.ok && i > from); };
   const climb = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
   while (climb.length && !failed() && !capped) if (!(await look(climb.splice(0, width)))) return null;
   const down = [0.25, 0.1, 0.05, 0.02, 0.01];
@@ -77,10 +82,10 @@ export async function findLimit(saved: Saved, ask: Ask, tell: Tell, width = 3): 
   }
   const hi = failed()?.times ?? null;
   const lo = points.filter((p) => p.ok && (hi == null || p.times < hi)).at(-1)?.times ?? null;
-  const at = first as { times: number; study: Study } | null;
+  const at = missed.find((m) => m.times === hi) ?? null;
   const v = at ? verdict(scaled(saved, at.times), at.study) : null;
-  const missed = at && v?.state === "holds" ? "Requests still succeed, but the slowest 1% take too long." : v ? v.detail.slice(0, 2).join(" ") : null;
-  return { points, holds: lo, breaks: hi, why: missed, node: v?.node ?? null, capped };
+  const why = at && v?.state === "holds" ? "Requests still succeed, but the slowest 1% take too long." : v ? v.detail.slice(0, 2).join(" ") : null;
+  return { points, holds: lo, breaks: hi, why, node: v?.node ?? null, capped };
 }
 
 export interface Drill {

@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { parseSaved } from "./files";
+import type { Saved } from "./model";
 import { EXAMPLES } from "./store";
 import { passes } from "./results";
 import { ask, example, quiet, run, study, tuned } from "./testkit";
 import { compare, findFixes, findLimit, findPath, ideas, runDrill, scaled } from "./tests";
 
 describe("stress tests", () => {
+  it("does not take a wide range for a limit", async () => {
+    // At half the traffic, a few runs say little about the slowest 1%.
+    const d: Saved = { ...example("Ticket site"), targets: { success: null, p99_ms: 100 } };
+    const real = study(d);
+    const asked: number[] = [];
+    const fake = async (s: Saved) => {
+      const times = (s.design.nodes[0].config.traffic as { rate: number }).rate / 200;
+      asked.push(s.runs);
+      const p99 = times > 4 ? { mean: 500, low: 480, high: 520 } : times < 1 && s.runs < 10 ? { mean: 60, low: 10, high: 110 } : { mean: 60, low: 55, high: 65 };
+      return { ...real, success_rate: { mean: 1, low: 1, high: 1 }, p99_ms: p99 };
+    };
+    const l = (await findLimit(d, fake, quiet))!;
+    expect(l.holds).toBeGreaterThan(3.7);
+    expect(l.breaks).toBeLessThan(4.4);
+    expect(asked.filter((n) => n === 10)).toHaveLength(1);
+  });
   it("finds a limit that theory predicts", async () => {
     // One database, 20 queries at once of 10 ms each: 2,000 a second at most.
     const d = parseSaved({

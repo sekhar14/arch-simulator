@@ -10,5 +10,6 @@ path = "src/main.rs"
 
 [dependencies]
 archsim-engine = { path = "../engine" }
+archsim-mcp = { path = "../mcp" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

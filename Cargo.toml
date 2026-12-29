@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/engine", "crates/cli", "crates/wasm", "crates/app"]
+members = ["crates/engine", "crates/cli", "crates/mcp", "crates/wasm", "crates/app"]
 # The app needs the system's web view to build; the engine should not.
-default-members = ["crates/engine", "crates/cli", "crates/wasm"]
+default-members = ["crates/engine", "crates/cli", "crates/mcp", "crates/wasm"]
 
 [workspace.package]
 version = "0.1.0"
