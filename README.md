@@ -10,6 +10,14 @@ An open-source **system design simulator**. Draw a software architecture, send t
 
 It is a desktop app written in Rust, and it also runs in a browser. Your designs stay on your computer.
 
+## Example: an Uber-style app on AWS
+
+![A ride-hailing system on AWS with 19 parts. The result says that it holds, and lists each group of users.](docs/ride-hailing.png)
+
+One big city, drawn with 19 parts such as Kubernetes (EKS), ElastiCache, DynamoDB, Kinesis, SNS and SQS. Drivers send 6,000 position updates a second, while riders check 300 prices and request 12 rides a second. On a normal evening it holds, and the location service is closest to its limit.
+
+To try it, open [examples/ride-hailing.json](examples/ride-hailing.json) in the app, then raise the traffic or take a part down. The sizes are estimates, not Uber's own numbers, and this project has no connection to Uber or AWS.
+
 ## Install
 
 You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and the [libraries Tauri lists](https://v2.tauri.app/start/prerequisites/) for your system.
