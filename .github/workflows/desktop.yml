@@ -34,9 +34,44 @@ jobs:
       - run: npm ci && npm run build
         working-directory: web
       - run: cargo test -p archsim-engine -p arch-simulator
-      - run: cargo install tauri-cli --version "^2" --locked
-      - run: cargo tauri build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
+      - run: npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
         working-directory: crates/app
+      # Install it and see whether it starts. The page names the design in the
+      # title bar, so the title shows that the screens and the program both work.
+      - if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item target/release/bundle/nsis/*-setup.exe).FullName -ArgumentList /S -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Arch Simulator" -Filter arch-simulator.exe
+          $app = Start-Process $exe.FullName -PassThru
+          $title = ""
+          foreach ($i in 1..30) { Start-Sleep 1; $app.Refresh(); $title = $app.MainWindowTitle; if ($title -like "* - Arch Simulator") { break } }
+          Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object Drawing.Bitmap $size.Width, $size.Height
+          [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD/started.png")
+          "Title: $title"
+          if ($title -notlike "* - Arch Simulator") { throw "It did not start properly." }
+      - if: matrix.name == 'linux'
+        run: |
+          sudo apt-get install -y xvfb xdotool imagemagick ./target/release/bundle/deb/*.deb
+          xvfb-run -s "-screen 0 1440x940x24" bash -c '
+            arch-simulator &
+            for i in $(seq 30); do sleep 1; xdotool search --name " - Arch Simulator" >/dev/null && break; done
+            sleep 3; import -window root started.png
+            xdotool search --name " - Arch Simulator" getwindowname'
+      - if: matrix.name == 'macos'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/arch target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          cp -R "/tmp/arch/Arch Simulator.app" /Applications/
+          codesign --verify --deep --strict "/Applications/Arch Simulator.app"
+          open "/Applications/Arch Simulator.app"
+          sleep 15; screencapture -x started.png; pgrep -fl arch-simulator
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "started-${{ matrix.name }}", path: started.png, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with:
           name: arch-simulator-${{ matrix.name }}

@@ -19,6 +19,9 @@
     "targets": "all",
     "category": "DeveloperTool",
     "publisher": "Arch Simulator contributors",
+    "license": "MIT",
+    "licenseFile": "../../LICENSE",
+    "macOS": { "signingIdentity": "-" },
     "shortDescription": "Draw a system, send traffic through it, and see where it breaks",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
   }

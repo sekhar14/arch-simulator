@@ -13,7 +13,7 @@ if [[ "${1:-}" == fmt ]]; then exec cargo fmt; fi
 if [[ "$ROOT" == /mnt/* ]]; then
   SRC="$HOME/.cache/archsim-src"
   mkdir -p "$SRC"
-  rsync -rc --delete --exclude /crates/app/gen crates examples Cargo.toml Cargo.lock rustfmt.toml "$SRC/"
+  rsync -rc --delete --exclude /crates/app/gen crates examples Cargo.toml Cargo.lock rustfmt.toml LICENSE "$SRC/"
   cd "$SRC"
   # New dependencies are written down in the project, not only in the copy.
   trap 'cmp -s "$SRC/Cargo.lock" "$ROOT/Cargo.lock" || cp "$SRC/Cargo.lock" "$ROOT/Cargo.lock"' EXIT
